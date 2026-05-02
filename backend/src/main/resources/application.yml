@@ -1,0 +1,97 @@
+spring:
+  application:
+    name: ai-doc-assistant
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/aidoc
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 50MB
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      group-id: ai-doc-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.mitali.aidoc.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+server:
+  port: 8080
+
+# ──────────────────────────────────────────
+# OpenAI / LangChain4j Configuration
+# ──────────────────────────────────────────
+langchain4j:
+  openai:
+    api-key: ${OPENAI_API_KEY}
+    chat-model:
+      model-name: gpt-4o
+      temperature: 0.2
+      max-tokens: 1000
+      streaming: true
+    embedding-model:
+      model-name: text-embedding-ada-002
+
+# ──────────────────────────────────────────
+# Pinecone Vector DB
+# ──────────────────────────────────────────
+pinecone:
+  api-key: ${PINECONE_API_KEY:}
+  environment: ${PINECONE_ENVIRONMENT:us-east-1-aws}
+  index-name: ${PINECONE_INDEX_NAME:ai-doc-assistant}
+  namespace: documents
+
+# ──────────────────────────────────────────
+# RAG Pipeline Settings
+# ──────────────────────────────────────────
+rag:
+  chunk-size: 512
+  chunk-overlap: 50
+  top-k-results: 5
+  vector-store: ${VECTOR_STORE:pgvector}   # pgvector | pinecone
+
+# ──────────────────────────────────────────
+# JWT
+# ──────────────────────────────────────────
+jwt:
+  secret: ${JWT_SECRET:default-dev-secret-change-in-production-min-32chars}
+  expiration-ms: 86400000   # 24 hours
+
+# ──────────────────────────────────────────
+# AWS S3
+# ──────────────────────────────────────────
+aws:
+  s3:
+    bucket: ${AWS_S3_BUCKET:ai-doc-assistant-dev}
+    region: ${AWS_REGION:us-east-1}
+  enabled: ${AWS_ENABLED:false}   # false = store locally in dev
+
+logging:
+  level:
+    com.mitali.aidoc: DEBUG
+    dev.langchain4j: INFO
